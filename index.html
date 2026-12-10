@@ -1,9 +1,16 @@
+
 <!DOCTYPE html>
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>ПДД · Игра</title>
+<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-PN34PRK2"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+</script>
 <style>
   :root{
     --bg:#06050a; --panel:#0d0b14; --panel2:#131019; --line:#221c33;
@@ -1041,6 +1048,10 @@ $("favBtn").onclick=toggleFav;
 function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
 
 function startGame(){
+  try{
+    window.dataLayer = window.dataLayer || [];
+    dataLayer.push({event:"game_start", mode:chosenMode});
+  }catch(e){}
   let qs;
   if(chosenMode==="exam"||chosenMode==="random") qs=shuffle(BANK).slice(0,20);
   else if(chosenMode==="quick") qs=shuffle(BANK).slice(0,10);
@@ -1369,6 +1380,11 @@ function showFinal(){
   }
   saveStats();
   show("screen-result");
+  // Событие для аналитики (Google Tag Manager)
+  try{
+    window.dataLayer = window.dataLayer || [];
+    dataLayer.push({event:"game_end", mode:chosenMode, score:state.score, passed:passed, errors:state.errors});
+  }catch(e){}
 }
 
 /* ---------- Статистика по темам ---------- */
