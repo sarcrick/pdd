@@ -4,12 +4,6 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>ПДД · Игра</title>
-<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-PN34PRK2"></script>
-<script>
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  gtag('js', new Date());
-</script>
 <style>
   :root{
     --bg:#06050a; --panel:#0d0b14; --panel2:#131019; --line:#221c33;
@@ -132,6 +126,77 @@
   .name-edit .btn{width:100%}
   #screen-stats .chart-card svg{max-width:100%}
 }
+
+  /* ---------- Спидометр ---------- */
+  .tach-stat{min-width:96px}
+  .tach{position:relative;width:74px;height:74px;margin:0 auto 2px}
+  .tach svg{width:100%;height:100%;display:block}
+  #tachArc{transition:stroke-dashoffset .6s cubic-bezier(.34,1.56,.64,1)}
+  .tach-val{position:absolute;bottom:8px;left:0;right:0;text-align:center;font-size:12px;
+    font-weight:800;color:var(--accent2);font-variant-numeric:tabular-nums}
+
+  /* ---------- Микроанимации ---------- */
+  .card{animation:cardIn .35s cubic-bezier(.22,1,.36,1)}
+  @keyframes cardIn{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:none}}
+  .btn{transition:transform .12s ease,box-shadow .2s ease,background .2s ease}
+  .btn:active{transform:scale(.96)}
+  .mode{transition:transform .15s ease,box-shadow .2s ease,border-color .2s ease}
+  .mode:hover{transform:translateY(-3px)}
+  .opt{transition:transform .1s ease,background .2s ease,border-color .2s ease}
+  .opt:hover:not(.locked){transform:translateX(4px)}
+  .stat b{display:inline-block}
+  .stat.bump b{animation:statPop .35s cubic-bezier(.34,1.56,.64,1)}
+  @keyframes statPop{0%{transform:scale(1)}40%{transform:scale(1.25)}100%{transform:scale(1)}}
+  .verdict{animation:verdictIn .45s cubic-bezier(.34,1.56,.64,1)}
+  @keyframes verdictIn{from{opacity:0;transform:scale(.7)}to{opacity:1;transform:scale(1)}}
+  .explain{animation:explIn .3s ease}
+  @keyframes explIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+  /* ---------- Живой фон (дорога) ---------- */
+  #roadBg{position:fixed;left:0;right:0;bottom:0;height:120px;z-index:0;pointer-events:none;opacity:.5}
+
+  /* ---------- Анимация «за рулём» при старте ---------- */
+  .engine-overlay{position:fixed;inset:0;z-index:98;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;gap:18px;pointer-events:none;
+    background:radial-gradient(ellipse at center,rgba(13,11,20,.97),rgba(6,5,10,.99));
+    animation:engFade .4s ease}
+  @keyframes engFade{from{opacity:0}to{opacity:1}}
+  .eng-tach{position:relative;width:190px;height:190px}
+  .eng-tach svg{width:100%;height:100%}
+  #engNeedle{transition:none}
+  .eng-rpm{position:absolute;top:50%;left:0;right:0;transform:translateY(-30%);text-align:center;
+    font-size:40px;font-weight:900;color:#f0edfa;font-variant-numeric:tabular-nums;
+    text-shadow:0 0 18px rgba(139,92,246,.8)}
+  .eng-label{position:absolute;bottom:26%;left:0;right:0;text-align:center;
+    font-size:11px;letter-spacing:3px;color:var(--muted)}
+  .eng-text{font-size:26px;font-weight:800;color:var(--gold);letter-spacing:1px;
+    animation:engPulse .5s infinite alternate}
+  @keyframes engPulse{from{opacity:.7;transform:scale(.98)}to{opacity:1;transform:scale(1.03)}}
+
+  /* ---------- Цикл день/ночь ---------- */
+  body.daytime{--bg:#0d0a1c}
+  body.dusk{--bg:#0a0714}
+  body.night{--bg:#050409}
+  body.daytime .siren{opacity:.5}
+  body.night .siren{opacity:.9}
+  body.night .siren-bar{opacity:.5}
+
+  /* ---------- Glassmorphism (усиление) ---------- */
+  .stat,.mode,.chart-card,.prof-row,.goal-item{
+    backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+    border-color:rgba(139,92,246,.18)}
+  .mode:hover{border-color:rgba(139,92,246,.45);box-shadow:0 8px 30px rgba(139,92,246,.15)}
+
+  /* ---------- Маскот-машина ---------- */
+  .rscar{filter:drop-shadow(0 4px 8px rgba(139,92,246,.4))}
+  .rscar.happy{animation:carHappy .5s cubic-bezier(.34,1.56,.64,1)}
+  @keyframes carHappy{0%,100%{transform:translateY(-50%) rotate(0)}30%{transform:translateY(-70%) rotate(-8deg)}60%{transform:translateY(-50%) rotate(6deg)}}
+  .rscar.sad{animation:carSad .5s ease}
+  @keyframes carSad{0%,100%{transform:translateY(-50%) translateX(0)}25%{transform:translateY(-50%) translateX(-6px)}50%{transform:translateY(-50%) translateX(5px)}75%{transform:translateY(-50%) translateX(-3px)}}
+
+  /* ---------- Кастомный шрифт для заголовков ---------- */
+  h1,h2,.verdict,.sec-title,.qtext,.tach-val,.eng-rpm{
+    font-family:'Arial Black','Segoe UI',system-ui,sans-serif;letter-spacing:.5px}
 
   /* ---------- Пит-стопы ---------- */
   .pit-row{display:flex;gap:8px;margin-bottom:10px;justify-content:center}
@@ -398,8 +463,29 @@
 <body>
 <div class="siren"></div>
 <div class="siren-bar"></div>
+<canvas id="roadBg" aria-hidden="true"></canvas>
 <canvas id="confetti"></canvas>
 <div class="toast" id="toast"></div>
+<div class="engine-overlay hidden" id="engineOverlay">
+  <div class="eng-tach">
+    <svg viewBox="0 0 100 100">
+      <circle cx="50" cy="50" r="42" fill="none" stroke="#221c33" stroke-width="8"/>
+      <circle id="engArc" cx="50" cy="50" r="42" fill="none" stroke="url(#engGrad)" stroke-width="8"
+        stroke-linecap="round" stroke-dasharray="264" stroke-dashoffset="264" transform="rotate(90 50 50)"/>
+      <defs>
+        <linearGradient id="engGrad" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#8b5cf6"/><stop offset="70%" stop-color="#fbbf24"/><stop offset="100%" stop-color="#ff2d55"/>
+        </linearGradient>
+      </defs>
+      <line id="engNeedle" x1="50" y1="50" x2="50" y2="14" stroke="#f0edfa" stroke-width="3.5"
+        stroke-linecap="round" style="transform-origin:50px 50px;transform:rotate(-90deg)"/>
+      <circle cx="50" cy="50" r="5" fill="#f0edfa"/>
+    </svg>
+    <div class="eng-rpm" id="engRpm">0</div>
+    <div class="eng-label">ОБОРОТЫ</div>
+  </div>
+  <div class="eng-text" id="engText">Поехали!</div>
+</div>
 <div class="app">
 
   <!-- ЗАГРУЗКА -->
@@ -510,6 +596,26 @@
       <div class="stat streak"><b id="hStreak">0</b><span>Серия 🔥</span></div>
       <div class="stat"><b id="hProg">0/0</b><span>Вопрос</span></div>
       <div class="stat err"><b id="hErr">0</b><span>Ошибки</span></div>
+      <div class="stat tach-stat" title="Прогресс раунда">
+        <div class="tach">
+          <svg viewBox="0 0 100 100">
+            <circle cx="50" cy="50" r="42" fill="none" stroke="#221c33" stroke-width="8"/>
+            <circle id="tachArc" cx="50" cy="50" r="42" fill="none" stroke="url(#tachGrad)" stroke-width="8"
+              stroke-linecap="round" stroke-dasharray="264" stroke-dashoffset="264"
+              transform="rotate(90 50 50)"/>
+            <defs>
+              <linearGradient id="tachGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#8b5cf6"/><stop offset="100%" stop-color="#fbbf24"/>
+              </linearGradient>
+            </defs>
+            <line id="tachNeedle" x1="50" y1="50" x2="50" y2="16" stroke="#f0edfa" stroke-width="3"
+              stroke-linecap="round" style="transform-origin:50px 50px;transform:rotate(-90deg);transition:transform .6s cubic-bezier(.34,1.56,.64,1)"/>
+            <circle cx="50" cy="50" r="5" fill="#f0edfa"/>
+          </svg>
+          <div class="tach-val" id="tachVal">0%</div>
+        </div>
+        <span>Скорость</span>
+      </div>
     </div>
     <div class="phase-tag hidden" id="phaseTag">ПОВТОР ОШИБОК</div>
     <div class="timerbar" id="timerBar"><div class="timerfill" id="timerFill"></div></div>
@@ -838,15 +944,22 @@ function failLoad(){
     "<span style='font-size:12px'>Проверьте подключение к интернету и обновите страницу.</span>";
 }
 function loadBank(){
-  const s=document.createElement("script");
-  s.src=DATA_URL;
-  s.onload=()=>{
-    BANK=window.PDD_QUESTIONS||[];
-    if(!Array.isArray(BANK)||!BANK.length){failLoad();return;}
-    bootAuth();
-  };
-  s.onerror=failLoad;
-  document.head.appendChild(s);
+  // Пробуем сначала свой сервер (быстрее), потом CDN
+  const sources=["./data.js",DATA_URL];
+  let idx=0;
+  function tryNext(){
+    if(idx>=sources.length){failLoad();return;}
+    const s=document.createElement("script");
+    s.src=sources[idx];
+    s.onload=()=>{
+      BANK=window.PDD_QUESTIONS||[];
+      if(!Array.isArray(BANK)||!BANK.length){idx++;tryNext();return;}
+      bootAuth();
+    };
+    s.onerror=()=>{idx++;tryNext();};
+    document.head.appendChild(s);
+  }
+  tryNext();
 }
 
 /* ================= МЕНЮ ================= */
@@ -880,6 +993,8 @@ function refreshMenuInfo(){
 function initMenu(){
   show("screen-menu");
   refreshMenuInfo();
+  applyDayNight();
+  refreshMascot();
   const grid=$("modes");
   grid.innerHTML="";
   MODES.forEach(m=>{
@@ -1119,10 +1234,6 @@ $("favBtn").onclick=toggleFav;
 function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
 
 function startGame(){
-  try{
-    window.dataLayer = window.dataLayer || [];
-    dataLayer.push({event:"game_start", mode:chosenMode});
-  }catch(e){}
   // Лимит бесплатных вопросов (10 в день)
   if(!isPremium() && freeUsedToday()>=FREE_DAILY_LIMIT){
     showPaywall();
@@ -1163,6 +1274,8 @@ function startGame(){
          phase:"main",mainTotal:qs.length,mainErrors:0,
          retryTotal:0,retryFixed:0,wrongIds:[],selected:null,
          correct:0,topicStats:{},results:[],pitStops:[]};
+  refreshMascot();
+  playEngineIntro();
   show("screen-game");
   renderQ();
 }
@@ -1212,8 +1325,11 @@ function renderQ(){
   }
   buildOpts(q,opts);
   renderPitRow();
-  // Таймер только в режиме «Быстрый раунд»
-  if(chosenMode==="quick")startTimer();
+  // Таймер только в режиме «Быстрый раунд» (не запускается под анимацией старта)
+  if(chosenMode==="quick"){
+    if(engPlaying)setTimeout(()=>{if(!state.answered&&state.idx===0)startTimer();},1900);
+    else startTimer();
+  }
 }
 
 function buildOpts(q,opts){
@@ -1232,13 +1348,29 @@ function placeholderHTML(){
     '<span>В этом вопросе нет иллюстрации</span></div>';
 }
 function updateHUD(){
+  const prevScore=$("hScore").textContent;
   $("hScore").textContent=state.score;
+  if(String(prevScore)!==String(state.score))popStat($("hScore").closest(".stat"));
   $("hStreak").textContent=state.streak;
   $("hProg").textContent=(state.idx+1)+"/"+state.qs.length;
   $("hErr").textContent=state.errors;
   const car=$("rscar");
   const pct=state.qs.length?Math.min(100,state.correct/state.qs.length*100):0;
   car.style.left="calc("+pct+"% - "+(pct*0.4)+"px)";
+  // Спидометр: стрелка + дуга по прогрессу раунда
+  const C=2*Math.PI*42; // длина окружности r=42
+  const arc=$("tachArc"), needle=$("tachNeedle"), val=$("tachVal");
+  if(arc){
+    arc.style.strokeDasharray=C;
+    arc.style.strokeDashoffset=C*(1-pct/100);
+    needle.style.transform="rotate("+(-90+pct*1.8)+"deg)";
+    val.textContent=Math.round(pct)+"%";
+  }
+}
+// «Прыжок» цифры в карточке статистики
+function popStat(el){
+  if(!el)return;
+  el.classList.remove("bump");void el.offsetWidth;el.classList.add("bump");
 }
 function bumpCar(){
   const car=$("rscar");
@@ -1328,11 +1460,11 @@ function registerResult(ok,q){
     if(!stats.topicsDone.includes(tp))stats.topicsDone.push(tp);
     const we=stats.wrongEver.indexOf(q.id);
     if(we>=0)stats.wrongEver.splice(we,1);
-    sOk(); bumpCar();
+    sOk(); bumpCar(); carHappyAnim(); refreshMascot();
   }else{
     state.streak=0;
     state.errors++;
-    sBad();
+    sBad(); carSadAnim();
     // штраф за ошибку зависит от текущего ранга
     const lvIdx=LEVELS.indexOf(curLevel());
     const penalty=PENALTIES[lvIdx]||0;
@@ -1460,11 +1592,6 @@ function showFinal(){
   }
   saveStats();
   show("screen-result");
-  // Событие для аналитики (Google Tag Manager)
-  try{
-    window.dataLayer = window.dataLayer || [];
-    dataLayer.push({event:"game_end", mode:chosenMode, score:state.score, passed:passed, errors:state.errors});
-  }catch(e){}
 }
 
 /* ---------- Статистика по темам ---------- */
@@ -1946,6 +2073,96 @@ renderStatsScreen=function(){
     weakBox.parentNode.appendChild(goalsDiv);
   }
 };
+
+/* ---------- Живой фон: дорога внизу экрана ---------- */
+(function(){
+  const cv=$("roadBg"); if(!cv)return;
+  const ctx=cv.getContext("2d");
+  let W,H,dashOff=0,running=false,raf=null;
+  function resize(){W=cv.width=innerWidth;H=cv.height=120;}
+  addEventListener("resize",resize);resize();
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    // асфальт (градиент вверх — растворяется)
+    const g=ctx.createLinearGradient(0,H,0,0);
+    g.addColorStop(0,"rgba(20,16,32,.9)");
+    g.addColorStop(1,"rgba(20,16,32,0)");
+    ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+    // центральная разметка (движется вниз = едем вперёд)
+    ctx.strokeStyle="rgba(251,191,36,.35)";
+    ctx.lineWidth=4;ctx.setLineDash([26,30]);
+    ctx.lineDashOffset=-dashOff;
+    ctx.beginPath();ctx.moveTo(W/2,0);ctx.lineTo(W/2,H);ctx.stroke();
+    ctx.setLineDash([]);
+    dashOff=(dashOff+2.2)%56;
+    raf=requestAnimationFrame(draw);
+  }
+  // запускаем только когда игра видна (экономия CPU)
+  new MutationObserver(()=>{
+    const on=!$("screen-game").classList.contains("hidden");
+    if(on&&!running){running=true;draw();}
+    else if(!on&&running){running=false;if(raf)cancelAnimationFrame(raf);}
+  }).observe($("screen-game"),{attributes:true,attributeFilter:["class"]});
+})();
+
+/* ---------- Анимация «за рулём» при старте ---------- */
+let engPlaying=false;
+function playEngineIntro(){
+  if(engPlaying)return;
+  engPlaying=true;
+  const ov=$("engineOverlay");
+  ov.classList.remove("hidden");
+  const needle=$("engNeedle"), arc=$("engArc"), rpm=$("engRpm"), txt=$("engText");
+  const C=2*Math.PI*42;
+  let t=0, dur=1400, target=900+rnd(600); // обороты к которым разгоняемся
+  const t0=performance.now();
+  function frame(now){
+    t=Math.min(1,(now-t0)/dur);
+    // плавный набор с лёгким дрожанием на высокой скорости
+    const eased=1-Math.pow(1-t,3);
+    const jitter=t>0.7?(Math.random()-0.5)*40:0;
+    const rpmVal=Math.round(target*eased+jitter);
+    const ang=-90+Math.max(0,rpmVal)/1500*270;
+    needle.style.transform="rotate("+ang+"deg)";
+    arc.style.strokeDashoffset=C*(1-Math.max(0,rpmVal)/1500);
+    rpm.textContent=rpmVal;
+    if(t<1){requestAnimationFrame(frame);}
+    else{
+      txt.textContent="Поехали! 🏁";
+      setTimeout(()=>{ov.classList.add("hidden");engPlaying=false;},350);
+    }
+  }
+  requestAnimationFrame(frame);
+}
+function rnd(n){return Math.floor(Math.random()*n);}
+
+/* ---------- Цикл день/ночь по реальному времени ---------- */
+function applyDayNight(){
+  const h=new Date().getHours();
+  document.body.classList.remove("daytime","dusk","night");
+  if(h>=7&&h<18)document.body.classList.add("daytime");
+  else if((h>=18&&h<22)||(h>=5&&h<7))document.body.classList.add("dusk");
+  else document.body.classList.add("night");
+}
+
+/* ---------- Маскот-машина: реакции и смена по рангу ---------- */
+function carEmojiForLevel(){
+  const lv=curLevel();
+  const map={"Новичок":"🐣","Ученик":"🚲","Водитель":"🚗","Профи":"🚙","Инструктор по вождению":"🔶","Торетто":"🏎️"};
+  return map[lv.name]||"🚗";
+}
+function refreshMascot(){
+  const car=$("rscar");
+  if(car)car.textContent=carEmojiForLevel();
+}
+function carHappyAnim(){
+  const car=$("rscar");if(!car)return;
+  car.classList.remove("happy","sad");void car.offsetWidth;car.classList.add("happy");
+}
+function carSadAnim(){
+  const car=$("rscar");if(!car)return;
+  car.classList.remove("happy","sad");void car.offsetWidth;car.classList.add("sad");
+}
 
 loadBank();
 </script>
